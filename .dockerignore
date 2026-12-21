@@ -1,0 +1,11 @@
+.gradle
+.git
+.idea
+build
+frontend
+reference
+src/Figure_*.png
+src/programmOneDisk-2.py
+**/build
+**/node_modules
+.env

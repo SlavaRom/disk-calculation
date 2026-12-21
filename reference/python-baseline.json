@@ -1,0 +1,46 @@
+{
+  "description": "User-provided reference for programmOneDisk-2.py; geometry includes effective hardcoded values from the original script.",
+  "parameters": {
+    "d": 0.05,
+    "d0": 0.03,
+    "h1": 0.3,
+    "h0": 0.19999999999999998,
+    "l1": 0.25,
+    "l": 1.0,
+    "D": 0.5,
+    "D0": 0.4,
+    "mu": 0.71,
+    "delta": 0.1,
+    "p": 0.1,
+    "alpha": 0.9,
+    "a1": 0.05,
+    "b1": 0.1
+  },
+  "settings": {
+    "rootCount": 5,
+    "minBeta": 0.0,
+    "sigmaStart": 0.0,
+    "sigmaEnd": 50.0,
+    "sigmaStep": 0.05
+  },
+  "expected": {
+    "beta": [
+      0.48267972834408307,
+      3.0185780715942174,
+      6.329362564086823,
+      10.484569015502752,
+      14.670491957664222
+    ],
+    "M1": 9.218749999999995,
+    "J1": 24.34895833333333
+  },
+  "images": {
+    "eigenfunctions": "../src/Figure_1.png",
+    "regions": "../src/Figure_2.png"
+  },
+  "verification": {
+    "roots": "Reproduced from original matrix and root-search functions using standard-library Gaussian elimination for the determinant; all five printed values match.",
+    "plots": "Original SciPy main executed without GUI; numerical samples exported to python-modes.csv and python-curves.csv and compared to Kotlin.",
+    "kotlin": "All five beta values within 1e-8; mode samples within 1e-5; a0 and omega samples within 1e-6."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "parameters": {
+    "d": 0.2,
+    "d0": 0.03,
+    "h1": 0.3,
+    "h0": 0.2,
+    "l1": 0.25,
+    "diskDiameter": 0.5,
+    "diskInnerDiameter": 0.4,
+    "mu": 0.7,
+    "delta": 0.1,
+    "p": 1,
+    "alpha": 0.7658933856277145,
+    "a1": 0.05,
+    "b1": 0.1
+  },
+  "settings": {
+    "sigmaStart": 0,
+    "sigmaEnd": 50,
+    "sigmaStep": 0.05,
+    "preciseD": true
+  }
+}

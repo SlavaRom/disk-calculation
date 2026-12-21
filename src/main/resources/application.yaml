@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: diploma
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/diploma}
+    username: ${DATABASE_USER:diploma}
+    password: ${DATABASE_PASSWORD:diploma-local}
+  sql:
+    init:
+      mode: always
+server:
+  tomcat:
+    max-http-form-post-size: 20MB
+storage:
+  endpoint: ${S3_ENDPOINT:http://localhost:9000}
+  access-key: ${S3_ACCESS_KEY:diploma-local}
+  secret-key: ${S3_SECRET_KEY:diploma-local-secret}
+  bucket: ${S3_BUCKET:calculations}

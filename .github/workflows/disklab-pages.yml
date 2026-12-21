@@ -1,0 +1,46 @@
+name: Publish DiskLab to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: disklab-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash ./gradlew -p pages compileProductionExecutableKotlinJs
+      - run: node pages/prepare-web.mjs
+      - run: node pages/check-calculator.mjs
+      - run: npm ci --prefix pages/build/web
+      - run: npm run build --prefix pages/build/web
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages/build/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

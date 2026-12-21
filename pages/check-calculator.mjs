@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { calculate } from "./build/web/src/disklab-pages.mjs";
+
+const parameters = {
+  d: 0.05, d0: 0.03, h1: 0.3, h0: 0.2, l1: 0.25,
+  diskDiameter: 0.5, diskInnerDiameter: 0.4,
+  mu: 0.9973997026506395, p: 0.3293788079931406,
+  delta: 0.1, alpha: 0.9, a1: 0.05, b1: 0.1,
+};
+const request = {
+  parameters,
+  settings: { sigmaStart: 0, sigmaEnd: 2, sigmaStep: 0.05, preciseD: true },
+};
+const result = calculate(request);
+assert.deepEqual(structuredClone(result), result);
+assert.ok(Math.abs(result.mass - 46.875) < 1e-12);
+assert.ok(Math.abs(result.inertia - 1.083984375) < 1e-12);
+assert.equal(result.modes.length, 5);
+assert.equal(result.curves.length, 5);
+
+const scaled = calculate({
+  ...request,
+  parameters: {
+    ...parameters, lr: 4, d: 0.2, d0: 0.12, h1: 1.2, h0: 0.8, l1: 1,
+    diskDiameter: 2, diskInnerDiameter: 1.6,
+  },
+});
+assert.equal(scaled.mass, result.mass);
+assert.equal(scaled.inertia, result.inertia);
+assert.deepEqual(scaled.curves, result.curves);
+for (const [i, mode] of result.modes.entries()) {
+  assert.deepEqual({ ...scaled.modes[i], betaR: scaled.modes[i].betaR * 4 }, mode);
+}
+
+assert.ok(result.dPrecision.converged);
+assert.ok(result.dPrecision.maxEstimatedError <= result.dPrecision.tolerance);
+assert.equal(result.intersections.length, 1);
+const [hit] = result.intersections;
+assert.ok(hit.refined);
+assert.ok(Math.abs(hit.first.omega - hit.second.omega) < 1e-12);
+assert.ok(Math.abs(hit.first.a0 - hit.second.a0) < 1e-11);
+assert.throws(
+  () => calculate({ ...request, parameters: { ...parameters, d0: parameters.d } }),
+  /нулевое сечение вала/,
+);
+assert.throws(
+  () => calculate({ ...request, settings: { ...request.settings, sigmaStart: 1e15, sigmaEnd: 1e15 + 1 } }),
+  /Шаг σ слишком мал/,
+);
+console.log("PASS: browser calculation, dimensional scaling, precise intersections, and validation.");
