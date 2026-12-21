@@ -32,6 +32,15 @@ for (const [i, mode] of result.modes.entries()) {
   assert.deepEqual({ ...scaled.modes[i], betaR: scaled.modes[i].betaR * 4 }, mode);
 }
 
+const wider = calculate({
+  ...request,
+  parameters: { ...parameters, lr: 1, d: 2, d0: 1, diskDiameter: 2, diskInnerDiameter: 1.5 },
+  settings: { ...request.settings, preciseD: false },
+});
+assert.ok(Math.abs(wider.mass - 0.4) < 1e-12);
+assert.ok(Math.abs(wider.inertia - 0.103) < 1e-12);
+assert.equal(wider.modes.length, 5);
+
 assert.ok(result.dPrecision.converged);
 assert.ok(result.dPrecision.maxEstimatedError <= result.dPrecision.tolerance);
 assert.equal(result.intersections.length, 1);

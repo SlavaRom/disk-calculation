@@ -560,7 +560,7 @@ function App() {
                   ))}
                 </div>
                 <p className="hint">
-                  0 ≤ d₀ &lt; d &lt; lᵣ · 0 ≤ D₀ ≤ D &lt; lᵣ · 0 ≤ h₀ ≤ h₁ &lt; lᵣ · 0
+                  0 ≤ d₀ &lt; d · 0 ≤ D₀ ≤ D · 0 ≤ h₀ ≤ h₁ &lt; lᵣ · 0
                   &lt; l₁ &lt; lᵣ
                 </p>
               </fieldset>

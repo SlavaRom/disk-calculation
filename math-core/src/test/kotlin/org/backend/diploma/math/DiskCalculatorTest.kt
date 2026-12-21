@@ -50,18 +50,27 @@ class DiskCalculatorTest {
         val result=DiskCalculator().calculate(request.copy(parameters=p.copy(mu=0.0,delta=0.0,alpha=0.0,a1=0.0,b1=0.0)))
         assertEquals(5,result.modes.size)
     }
-    @Test fun `diameter bounds reject negatives reversed pairs and outer diameters at one`() {
+    @Test fun `diameter bounds reject negatives and reversed pairs`() {
         val calculator=DiskCalculator()
-        listOf(-.1 to .5, .6 to .5, 0.0 to 1.0, 0.0 to 1.1).forEach { (inner,outer) ->
+        listOf(-.1 to .5, .6 to .5).forEach { (inner,outer) ->
             val diskError=assertFailsWith<IllegalArgumentException> {
                 calculator.calculate(request.copy(parameters=request.parameters.copy(diskInnerDiameter=inner,diskDiameter=outer)))
             }
-            assertEquals("Нужно 0 ≤ D0 ≤ D < lr",diskError.message)
+            assertEquals("Нужно 0 ≤ D0 ≤ D",diskError.message)
             val shaftError=assertFailsWith<IllegalArgumentException> {
                 calculator.calculate(request.copy(parameters=request.parameters.copy(d0=inner,d=outer)))
             }
-            assertEquals("Нужно 0 ≤ d0 ≤ d < lr",shaftError.message)
+            assertEquals("Нужно 0 ≤ d0 ≤ d",shaftError.message)
         }
+    }
+    @Test fun `diameters may equal or exceed the shaft length`() {
+        val parameters = request.parameters.copy(
+            lr = 1.0, d = 2.0, d0 = 1.0, diskDiameter = 2.0, diskInnerDiameter = 1.5,
+        )
+        val result = DiskCalculator().calculate(request.copy(parameters = parameters))
+        assertEquals(0.4, result.mass, 1e-12)
+        assertEquals(0.103, result.inertia, 1e-12)
+        assertEquals(5, result.modes.size)
     }
     @Test fun `zero disk diameters are accepted`() {
         val result=DiskCalculator().calculate(request.copy(parameters=request.parameters.copy(diskInnerDiameter=0.0,diskDiameter=0.0)))

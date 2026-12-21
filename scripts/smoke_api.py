@@ -70,11 +70,11 @@ for h0, h1 in [(-.1, .3), (.4, .3), (0, 1), (0, 1.1)]:
     assert invalid['message'] == 'Нужно 0 ≤ h0 ≤ h1 < lr'
 zero_disk = call('/api/calculate', {'parameters': {**p, 'diskDiameter': 0, 'diskInnerDiameter': 0}})
 assert zero_disk['mass'] == 0
-for inner, outer in [(-.1, .5), (.6, .5), (0, 1), (0, 1.1)]:
+for inner, outer in [(-.1, .5), (.6, .5)]:
     disk_error = call('/api/calculate', {'parameters': {**p, 'diskInnerDiameter': inner, 'diskDiameter': outer}}, expected=400)
-    assert disk_error['message'] == 'Нужно 0 ≤ D0 ≤ D < lr'
+    assert disk_error['message'] == 'Нужно 0 ≤ D0 ≤ D'
     shaft_error = call('/api/calculate', {'parameters': {**p, 'd0': inner, 'd': outer}}, expected=400)
-    assert shaft_error['message'] == 'Нужно 0 ≤ d0 ≤ d < lr'
+    assert shaft_error['message'] == 'Нужно 0 ≤ d0 ≤ d'
 zero_section = call('/api/calculate', {'parameters': {**p, 'd0': .05, 'd': .05}}, expected=400)
 assert 'нулевое сечение вала' in zero_section['message']
 call('/api/calculate', {'parameters': {**p, 'l1': 1}}, expected=400)

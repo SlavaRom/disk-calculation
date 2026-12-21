@@ -48,8 +48,8 @@ class DiskCalculator {
         val values = listOf(p.d,p.d0,p.h1,p.h0,p.l1,p.diskDiameter,p.diskInnerDiameter,p.mu,p.delta,p.p,p.alpha,p.a1,p.b1,
             s.sigmaStart,s.sigmaEnd,s.sigmaStep)
         require(values.all { it.isFinite() }) { "Все параметры должны быть конечными числами" }
-        require(p.d0 >= 0 && p.d0 <= p.d && p.d < 1) { "Нужно 0 ≤ d0 ≤ d < lr" }
-        require(p.diskInnerDiameter >= 0 && p.diskInnerDiameter <= p.diskDiameter && p.diskDiameter < 1) { "Нужно 0 ≤ D0 ≤ D < lr" }
+        require(p.d0 >= 0 && p.d0 <= p.d) { "Нужно 0 ≤ d0 ≤ d" }
+        require(p.diskInnerDiameter >= 0 && p.diskInnerDiameter <= p.diskDiameter) { "Нужно 0 ≤ D0 ≤ D" }
         require(p.h0 >= 0 && p.h0 <= p.h1 && p.h1 < 1) { "Нужно 0 ≤ h0 ≤ h1 < lr" }
         require(p.d*p.d-p.d0*p.d0 > 0) { "Расчёт невозможен: d² − d0² = 0 (нулевое сечение вала)" }
         require(p.l1 > 0 && p.l1 < 1) { "Нужно 0 < l1 < lr" }

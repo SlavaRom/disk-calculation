@@ -67,11 +67,9 @@ export function GeometryPreview({ parameters: p }: { parameters: Parameters }) {
   const valid =
     values.every(Number.isFinite) &&
     p.d >= 0 &&
-    p.d < length &&
     p.d0 >= 0 &&
     p.d0 <= p.d &&
     p.diskDiameter >= 0 &&
-    p.diskDiameter < length &&
     p.diskInnerDiameter >= 0 &&
     p.diskInnerDiameter <= p.diskDiameter &&
     p.h1 >= 0 &&
@@ -85,8 +83,8 @@ export function GeometryPreview({ parameters: p }: { parameters: Parameters }) {
       <details className="card geometry-preview">
         <summary className="geometry-summary">Геометрия в масштабе</summary>
         <p className="geometry-note" role="status">
-          Для схемы введите конечные размеры: 0 ≤ d₀ ≤ d &lt; lᵣ, 0 ≤ D₀ ≤ D &lt;
-          lᵣ, 0 ≤ h₀ ≤ h₁ &lt; lᵣ и 0 &lt; l₁ &lt; lᵣ.
+          Для схемы введите конечные размеры: 0 ≤ d₀ ≤ d, 0 ≤ D₀ ≤ D,
+          0 ≤ h₀ ≤ h₁ &lt; lᵣ и 0 &lt; l₁ &lt; lᵣ.
         </p>
       </details>
     );
