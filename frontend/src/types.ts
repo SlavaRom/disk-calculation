@@ -22,6 +22,12 @@ export type Settings = {
 };
 export type Request = { parameters: Parameters; settings: Settings };
 export type Point = { x: number; y: number };
+export type DeterminantSample = { x: number; y: number | null };
+export class RootSearchError extends Error {
+  constructor(message: string, readonly determinant: DeterminantSample[]) {
+    super(message);
+  }
+}
 export type CurvePoint = { a0: number; omega: number; sigma: number };
 export type Result = {
   modelVersion: string;
@@ -61,14 +67,14 @@ export type Run = {
 };
 export const initial: Request = {
   parameters: {
-    lr: 1,
-    d: 0.05,
-    d0: 0.03,
-    h1: 0.3,
-    h0: 0.2,
-    l1: 0.25,
-    diskDiameter: 0.5,
-    diskInnerDiameter: 0.4,
+    lr: 0.12,
+    d: 0.015,
+    d0: 0.005,
+    h1: 0.1,
+    h0: 0.02,
+    l1: 0.06,
+    diskDiameter: 0.15,
+    diskInnerDiameter: 0.12,
     mu: 0.9973997026506395,
     delta: 0.1,
     p: 0.3293788079931406,

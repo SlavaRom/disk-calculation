@@ -38,6 +38,45 @@ class DiskCalculatorTest {
         assertEquals(first.omega,second.omega,1e-12)
     }
     private val request=CalculationRequest(Parameters(.05,.03,.3,.3-.1,.25,.5,.4,.71,.1,.1,.9,.05,.1))
+
+    @Test fun `centered disk resolves the first five modes including the close pair`() {
+        val parameters = Parameters(
+            lr = 0.12, d = 0.015, d0 = 0.005, h1 = 0.1, h0 = 0.02, l1 = 0.06,
+            diskDiameter = 0.15, diskInnerDiameter = 0.12,
+            mu = 0.9973997026506395, p = 0.3293788079931406,
+            delta = 0.1, alpha = 0.9, a1 = 0.05, b1 = 0.1,
+        )
+        val result = DiskCalculator().calculate(CalculationRequest(parameters, Settings(sigmaEnd = 2.0)))
+        val expected = listOf(1.023453846657, 1.195096916694, 9.460405548545, 9.464423587126, 15.706480053002)
+        assertEquals(expected.size, result.modes.size)
+        assertEquals(expected.size, result.curves.size)
+        result.modes.forEachIndexed { index, mode ->
+            assertEquals(expected[index], mode.beta, 1e-10)
+            assertEquals(mode.beta / parameters.lr, mode.betaR)
+            val reflection = if (index % 2 == 0) -1 else 1
+            mode.points.zip(mode.points.asReversed()).forEach { (left, right) ->
+                assertEquals(left.y, reflection * right.y, 1e-10)
+            }
+            assertEquals(0.0, mode.points.first().y)
+            assertEquals(0.0, mode.points.last().y, 1e-12)
+        }
+    }
+
+    @Test fun `failed bisection returns determinant from the start of the search with samples around the sign change`() {
+        val error = assertFailsWith<RootSearchException> {
+            DiskCalculator().calculate(request.copy(parameters = request.parameters.copy(d = 0.001, d0 = 0.0)))
+        }
+        assertEquals("Поиск корня не сошёлся", error.message)
+        val samples = error.determinant
+        assertEquals(0.001, samples.first().x)
+        assertTrue(samples.zipWithNext().all { (a, b) -> a.x < b.x })
+        val detailStart = samples[samples.size - 201]
+        assertTrue(detailStart.x > samples.first().x)
+        assertEquals(0.01, samples.last().x - detailStart.x, 1e-12)
+        val left = assertNotNull(detailStart.y)
+        val right = assertNotNull(samples.last().y)
+        assertTrue((left < 0 && right > 0) || (left > 0 && right < 0))
+    }
     @Test fun `negative material and model parameters are rejected before calculation`() {
         val p=request.parameters
         listOf(p.copy(mu=-.1),p.copy(delta=-.1),p.copy(alpha=-.1),p.copy(a1=-.1),p.copy(b1=-.1)).forEach { parameters ->

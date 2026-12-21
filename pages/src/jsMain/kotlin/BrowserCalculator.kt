@@ -7,6 +7,7 @@ import org.backend.diploma.math.CurvePoint
 import org.backend.diploma.math.DiskCalculator
 import org.backend.diploma.math.Parameters
 import org.backend.diploma.math.Point
+import org.backend.diploma.math.RootSearchException
 import org.backend.diploma.math.Settings
 
 @OptIn(ExperimentalJsExport::class)
@@ -25,7 +26,12 @@ fun calculate(input: dynamic): dynamic {
         mu = p.mu, delta = p.delta, p = p.p, alpha = p.alpha, a1 = p.a1, b1 = p.b1,
         lr = (p.lr as Double?) ?: 1.0,
     )
-    val result = DiskCalculator().calculate(CalculationRequest(parameters, settings))
+    val result = try {
+        DiskCalculator().calculate(CalculationRequest(parameters, settings))
+    } catch (e: RootSearchException) {
+        e.asDynamic().determinant = e.determinant.map { json("x" to it.x, "y" to it.y) }.toTypedArray()
+        throw e
+    }
     return json(
         "modelVersion" to result.modelVersion,
         "request" to input,

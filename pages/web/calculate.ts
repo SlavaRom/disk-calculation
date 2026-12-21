@@ -1,4 +1,5 @@
 import type { Request, Result } from "./types";
+import { RootSearchError } from "./types";
 import type { Reply } from "./calculator.worker";
 
 export function calculate(request: Request): Promise<Result> {
@@ -17,6 +18,7 @@ export function calculate(request: Request): Promise<Result> {
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       finish();
       if ("result" in data) resolve(data.result);
+      else if (data.determinant) reject(new RootSearchError(data.error, data.determinant));
       else reject(new Error(data.error));
     };
     worker.onerror = () => {

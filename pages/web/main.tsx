@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Chart, useModeChart, useRegionChart } from "./Charts";
+import { Chart, DeterminantChart, useModeChart, useRegionChart } from "./Charts";
 import { calculate as calculateInBrowser } from "./calculate";
-import { initial, labels } from "./types";
-import type { Parameters, Request, Run } from "./types";
+import { initial, labels, RootSearchError } from "./types";
+import type { DeterminantSample, Parameters, Request, Run } from "./types";
 import "./style.css";
 import { GeometryPreview, geometryDescriptions } from "./GeometryPreview";
 const HISTORY = "disklab.pages.history.v1";
@@ -266,6 +266,7 @@ function App() {
   const [request, setRequest] = useState<Request>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [determinant, setDeterminant] = useState<DeterminantSample[]>();
   const [compare, setCompare] = useState(false);
   const [storageError, setStorageError] = useState("");
   useEffect(() => {
@@ -291,6 +292,7 @@ function App() {
     const preciseD = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "precise";
     setBusy(true);
     setError("");
+    setDeterminant(undefined);
     try {
       const result = await calculateInBrowser({
         ...request,
@@ -305,6 +307,7 @@ function App() {
       setCompare(false);
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof RootSearchError) setDeterminant(e.determinant);
     } finally {
       setBusy(false);
     }
@@ -463,6 +466,7 @@ function App() {
                 {error}
               </p>
             )}
+            {determinant && <DeterminantChart samples={determinant} />}
             {storageError && <p className="error">{storageError}</p>}
             {busy && (
               <div className="progress" role="status">
@@ -494,7 +498,7 @@ function App() {
                   position={compare ? "Последний вариант" : undefined}
                 />
               </div>
-            ) : (
+            ) : !determinant && (
               <div className="empty">
                 <div className="empty-wave">∿</div>
                 <h2>Начните с первого расчёта</h2>

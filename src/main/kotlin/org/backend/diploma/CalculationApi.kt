@@ -106,6 +106,8 @@ class ApiErrors {
     fun malformed()=ResponseEntity.badRequest().body(mapOf("message" to "Некорректный запрос: проверьте числовые параметры и идентификатор расчёта"))
     @ExceptionHandler(IllegalArgumentException::class)
     fun invalid(e: IllegalArgumentException)=ResponseEntity.badRequest().body(mapOf("message" to (e.message ?: "Некорректные параметры")))
+    @ExceptionHandler(RootSearchException::class)
+    fun rootSearch(e: RootSearchException)=ResponseEntity.badRequest().body(mapOf("message" to e.message, "determinant" to e.determinant))
     @ExceptionHandler(ResponseStatusException::class)
     fun status(e: ResponseStatusException)=ResponseEntity.status(e.statusCode).body(mapOf("message" to e.reason))
     @ExceptionHandler(Exception::class)

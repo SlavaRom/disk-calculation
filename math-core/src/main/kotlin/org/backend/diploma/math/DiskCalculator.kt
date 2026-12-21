@@ -2,6 +2,11 @@ package org.backend.diploma.math
 
 import kotlin.math.*
 
+private const val BETA_START = 0.001
+private const val BETA_STEP = 0.01
+private const val BETA_LIMIT = 40.0
+private const val MODE_COUNT = 5
+
 // No Spring, persistence or plotting dependencies in this module.
 data class Parameters(
     val d: Double, val d0: Double, val h1: Double, val h0: Double,
@@ -26,9 +31,15 @@ data class CalculationResult(
     val determinant: List<Point>, val warnings: List<String>, val dPrecision: DPrecision? = null
 )
 
-class CalculationException(message: String) : IllegalArgumentException(message)
+open class CalculationException(message: String) : IllegalArgumentException(message)
+
+data class DeterminantSample(val x: Double, val y: Double?)
+class RootSearchException(message: String, val determinant: List<DeterminantSample>) : CalculationException(message)
 
 class DiskCalculator {
+    private enum class Reflection(val sign: Double) { EVEN(1.0), ODD(-1.0) }
+    private data class Eigenvalue(val beta: Double, val reflection: Reflection? = null)
+
     fun calculate(request: CalculationRequest): CalculationResult {
         val input = request.parameters
         val length = input.lr
@@ -83,30 +94,111 @@ class DiskCalculator {
             )
         }
         fun equation(b: Double) = determinant(matrix(b))
-        fun roots(): List<Double> {
+
+        private fun eigenvalues(): List<Eigenvalue> {
+            if (p.l1 != 0.5) return roots().map { Eigenvalue(it) }
+            val spectrum = Reflection.entries.flatMap { centeredRoots(it) }.sortedBy { it.beta }
+            if (spectrum.size < MODE_COUNT) throw missingRoots()
+            return spectrum.take(MODE_COUNT)
+        }
+
+        // The clamped half-span gives separate characteristic equations for even
+        // and odd modes. Dividing by cosh(t) avoids large hyperbolic products.
+        private fun centeredEquation(beta: Double, reflection: Reflection): Double {
+            val t = beta / 2
+            val cosine = cos(t)
+            val hyperbolicCosine = cosh(t)
+            val difference = if (t < 0.1) {
+                val t4 = t.pow(4)
+                t4 * (-1.0 / 6 + t4 / 2520) / hyperbolicCosine
+            } else {
+                cosine - 1 / hyperbolicCosine
+            }
+            val mixedTerm = tanh(t) * cosine
+            return when (reflection) {
+                Reflection.EVEN -> sin(t) + mixedTerm + mass * beta / 2 * difference
+                Reflection.ODD -> sin(t) - mixedTerm + inertia * beta.pow(3) / 2 * difference
+            }
+        }
+
+        private fun centeredRoots(reflection: Reflection): List<Eigenvalue> {
+            val roots = mutableListOf<Eigenvalue>()
+            var left = BETA_START
+            var fLeft = centeredEquation(left, reflection)
+            if (fLeft == 0.0) roots.add(Eigenvalue(left, reflection))
+            for (step in 1 until (BETA_LIMIT / BETA_STEP).toInt()) {
+                val right = step * BETA_STEP
+                val fRight = centeredEquation(right, reflection)
+                if (!fLeft.isFinite() || !fRight.isFinite()) {
+                    throw rootSearchFailure("Неустойчивый определитель", right, left)
+                }
+                if (fRight == 0.0) {
+                    roots.add(Eigenvalue(right, reflection))
+                } else if (fLeft != 0.0 && sign(fLeft) != sign(fRight)) {
+                    var lo = left
+                    var hi = right
+                    while (hi - lo > 1e-13 * max(1.0, hi)) {
+                        val mid = (lo + hi) / 2
+                        val f = centeredEquation(mid, reflection)
+                        if (sign(fLeft) == sign(f)) lo = mid else hi = mid
+                    }
+                    roots.add(Eigenvalue((lo + hi) / 2, reflection))
+                }
+                if (roots.size == MODE_COUNT) break
+                left = right
+                fLeft = fRight
+            }
+            return roots
+        }
+
+        private fun roots(): List<Double> {
             val roots = mutableListOf<Double>()
-            var left=0.001; var right=0.01
+            var left=BETA_START; var right=BETA_STEP
             // Bound the original unbounded scan to avoid hanging on unsupported inputs.
-            while (roots.size < 5 && right < 40) {
+            while (roots.size < MODE_COUNT && right < BETA_LIMIT) {
                 var lo=left; var hi=right
                 if (sign(equation(lo)) != sign(equation(hi))) {
                     var found: Double? = null
                     repeat(100) {
                         if (found == null) {
                             val mid=(lo+hi)/2; val f=equation(mid)
-                            if (!f.isFinite()) throw CalculationException("Неустойчивый определитель")
+                            if (!f.isFinite()) throw rootSearchFailure("Неустойчивый определитель", right, left)
                             if (abs(f)<5e-10) found=mid
                             else if (sign(equation(lo)) != sign(f)) hi=mid else lo=mid
                         }
                     }
-                    if (found == null) throw CalculationException("Поиск корня не сошёлся")
-                    if (found !in roots) roots.add(found!!)
+                    if (found == null) throw rootSearchFailure("Поиск корня не сошёлся", right, left)
+                    if (found !in roots) roots.add(found)
                 }
-                left=right; right+=0.01
+                left=right; right+=BETA_STEP
             }
-            if (roots.size != 5) throw CalculationException("Не удалось найти пять простых корней при beta < 40. Проверьте параметры; кратные корни не поддерживаются.")
+            if (roots.size != MODE_COUNT) throw missingRoots()
             return roots
         }
+
+        private fun missingRoots() = rootSearchFailure(
+            "Не удалось найти пять простых корней при beta < 40. Проверьте параметры; кратные корни не поддерживаются.",
+            BETA_LIMIT,
+        )
+
+        private fun rootSearchFailure(message: String, end: Double, detailStart: Double? = null): RootSearchException {
+            val samples = buildList {
+                val overviewEnd = detailStart ?: end
+                val steps = ceil((overviewEnd - BETA_START) / BETA_STEP).toInt()
+                for (i in 0 until steps) {
+                    add(determinantSample(BETA_START + (overviewEnd - BETA_START) * i / steps))
+                }
+                if (detailStart != null) {
+                    for (i in 0 until 200) {
+                        add(determinantSample(detailStart + (end - detailStart) * i / 200))
+                    }
+                }
+                add(determinantSample(end))
+            }
+            return RootSearchException(message, samples)
+        }
+
+        private fun determinantSample(beta: Double) = DeterminantSample(beta, equation(beta).takeIf { it.isFinite() })
         fun coefficients(b: Double): DoubleArray {
             val a=matrix(b); var best=-1.0; var row=0; var column=0
             for(i in 0..5) for(j in 0..5) {
@@ -118,36 +210,63 @@ class DiskCalculator {
             var k=0
             return DoubleArray(6) { if(it==column) 1.0 else red[k++] }
         }
-        fun value(b: Double,c: DoubleArray,x: Double, derivative: Boolean=false): Double {
-            val t=b*x
-            if(x < p.l1) return if(!derivative) c[0]*s(3,t)/(b*b)+c[1]*s(4,t)/(b*b*b)
-                else c[0]*s(2,t)/b+c[1]*s(3,t)/(b*b)
-            return if(!derivative) c[2]*s(1,t)+c[3]*s(2,t)/b+c[4]*s(3,t)/(b*b)+c[5]*s(4,t)/(b*b*b)
-                else c[2]*b*s(4,t)+c[3]*s(1,t)+c[4]*s(2,t)/b+c[5]*s(3,t)/(b*b)
+        private fun centeredCoefficients(b: Double, reflection: Reflection): DoubleArray {
+            val t = b / 2
+            // The even mode has zero slope at the disk and the odd mode has
+            // zero displacement. Normalize the resulting pair of left coefficients.
+            val (a, c) = when (reflection) {
+                Reflection.EVEN -> s(3, t) / b to -s(2, t)
+                Reflection.ODD -> s(4, t) / b to -s(3, t)
+            }
+            val scale = hypot(a, c)
+            val c0 = a / scale
+            val c1 = c / scale
+            val sign = reflection.sign
+            // Keep the published right coefficients in the existing basis at x=0.
+            return doubleArrayOf(
+                c0, c1,
+                sign * leftValue(b, c0, c1, 1.0),
+                -sign * leftSlope(b, c0, c1, 1.0),
+                sign * (c0 * s(1, b) + c1 * s(2, b) / b),
+                -sign * (c0 * b * s(4, b) + c1 * s(1, b)),
+            )
         }
-        // Use the left-hand expression at the disk, exactly as CalculateNorm/a[i][j].
-        fun atDisk(b: Double,c: DoubleArray,derivative: Boolean=false): Double {
-            val t=b*p.l1
-            return if(derivative) c[0]*s(2,t)/b+c[1]*s(3,t)/(b*b)
-                else c[0]*s(3,t)/(b*b)+c[1]*s(4,t)/(b*b*b)
+
+        private fun leftValue(b: Double, c0: Double, c1: Double, x: Double) =
+            c0 * s(3, b*x) / (b*b) + c1 * s(4, b*x) / (b*b*b)
+
+        private fun leftSlope(b: Double, c0: Double, c1: Double, x: Double) =
+            c0 * s(2, b*x) / b + c1 * s(3, b*x) / (b*b)
+
+        private fun value(root: Eigenvalue, c: DoubleArray, x: Double): Double {
+            val b = root.beta
+            if (x < p.l1) return leftValue(b, c[0], c[1], x)
+            // Evaluate the reflected half-span directly near the right clamp.
+            root.reflection?.let { return it.sign * leftValue(b, c[0], c[1], 1 - x) }
+            val t = b*x
+            return c[2]*s(1,t)+c[3]*s(2,t)/b+c[4]*s(3,t)/(b*b)+c[5]*s(4,t)/(b*b*b)
         }
-        fun product(b: Double,c: DoubleArray,bb: Double,cc: DoubleArray): Double =
+        private fun product(b: Eigenvalue,c: DoubleArray,bb: Eigenvalue,cc: DoubleArray): Double =
             integrate(0.0,p.l1) { value(b,c,it)*value(bb,cc,it) } + integrate(p.l1,1.0) { value(b,c,it)*value(bb,cc,it) }
 
         fun calculate(): CalculationResult {
-            val bs=roots()
-            val cs=bs.map { b ->
-                val c=coefficients(b)
-                val norm=product(b,c,b,c)+mass*atDisk(b,c).pow(2)+inertia*atDisk(b,c,true).pow(2)
+            val roots = eigenvalues()
+            val bs = roots.map { it.beta }
+            val cs=roots.map { root ->
+                val b = root.beta
+                val c = root.reflection?.let { centeredCoefficients(b, it) } ?: coefficients(b)
+                val norm=product(root,c,root,c)+mass*leftValue(b,c[0],c[1],p.l1).pow(2)+inertia*leftSlope(b,c[0],c[1],p.l1).pow(2)
                 if(norm<=0 || !norm.isFinite()) throw CalculationException("Невозможно нормировать собственную функцию")
                 c.map { it/sqrt(norm) }.toDoubleArray()
             }
             val a=Array(5) { i -> DoubleArray(5) { j ->
-                product(bs[i],cs[i],bs[j],cs[j])+s12*atDisk(bs[i],cs[i])*atDisk(bs[j],cs[j])+s11*atDisk(bs[i],cs[i],true)*atDisk(bs[j],cs[j],true)
+                product(roots[i],cs[i],roots[j],cs[j]) +
+                    s12*leftValue(bs[i],cs[i][0],cs[i][1],p.l1)*leftValue(bs[j],cs[j][0],cs[j][1],p.l1) +
+                    s11*leftSlope(bs[i],cs[i][0],cs[i][1],p.l1)*leftSlope(bs[j],cs[j][0],cs[j][1],p.l1)
             } }
             val modes=bs.mapIndexed { i,b ->
                 val xs=((0..1000).map { it/1000.0 }+p.l1).distinct().sorted()
-                Mode(i+1,b,b*b,cs[i].toList(),xs.map { Point(it,value(b,cs[i],it)) }, betaR = b / request.parameters.lr)
+                Mode(i+1,b,b*b,cs[i].toList(),xs.map { Point(it,value(roots[i],cs[i],it)) }, betaR = b / request.parameters.lr)
             }
             val sigma=mutableListOf<Double>(); var v=request.settings.sigmaStart
             while(v <= request.settings.sigmaEnd) { sigma.add(v); v+=request.settings.sigmaStep }

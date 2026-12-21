@@ -32,6 +32,19 @@ for (const [i, mode] of result.modes.entries()) {
   assert.deepEqual({ ...scaled.modes[i], betaR: scaled.modes[i].betaR * 4 }, mode);
 }
 
+const centered = calculate({
+  ...request,
+  parameters: {
+    ...parameters, lr: 0.12, d: 0.015, d0: 0.005, h1: 0.1, h0: 0.02, l1: 0.06,
+    diskDiameter: 0.15, diskInnerDiameter: 0.12,
+  },
+});
+const centeredRoots = [1.023453846657, 1.195096916694, 9.460405548545, 9.464423587126, 15.706480053002];
+assert.equal(centered.modes.length, centeredRoots.length);
+for (const [i, mode] of centered.modes.entries()) {
+  assert.ok(Math.abs(mode.beta - centeredRoots[i]) < 1e-10);
+}
+
 const wider = calculate({
   ...request,
   parameters: { ...parameters, lr: 1, d: 2, d0: 1, diskDiameter: 2, diskInnerDiameter: 1.5 },
@@ -56,4 +69,17 @@ assert.throws(
   () => calculate({ ...request, settings: { ...request.settings, sigmaStart: 1e15, sigmaEnd: 1e15 + 1 } }),
   /Шаг σ слишком мал/,
 );
-console.log("PASS: browser calculation, dimensional scaling, precise intersections, and validation.");
+assert.throws(
+  () => calculate({ ...request, parameters: { ...parameters, d: 0.001, d0: 0 } }),
+  (error) => {
+    assert.ok(error instanceof Error);
+    assert.equal(error.message, "Поиск корня не сошёлся");
+    const points = structuredClone(error.determinant);
+    assert.ok(points.length > 201);
+    assert.equal(points[0].x, 0.001);
+    assert.ok(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+    assert.ok(points.at(-201).y * points.at(-1).y < 0);
+    return true;
+  },
+);
+console.log("PASS: browser calculation, dimensional scaling, precise intersections, validation, and determinant diagnostics.");

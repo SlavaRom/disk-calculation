@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Chart, useModeChart, useRegionChart } from "./Charts";
+import { Chart, DeterminantChart, useModeChart, useRegionChart } from "./Charts";
 import type { ChartHandle } from "./Charts";
-import { initial, labels } from "./types";
-import type { Parameters, Request, Result, Run } from "./types";
+import { initial, labels, RootSearchError } from "./types";
+import type { DeterminantSample, Parameters, Request, Result, Run } from "./types";
 import "./style.css";
 import { GeometryPreview, geometryDescriptions } from "./GeometryPreview";
 const HISTORY = "disklab.history.v1";
@@ -41,7 +41,11 @@ async function api<T>(url: string, body?: unknown): Promise<T> {
       : undefined,
   );
   const data = await r.json();
-  if (!r.ok) throw Error(data.message || "Ошибка сервера");
+  if (!r.ok) {
+    const message = data.message || "Ошибка сервера";
+    if (Array.isArray(data.determinant)) throw new RootSearchError(message, data.determinant);
+    throw new Error(message);
+  }
   return data;
 }
 function Input({
@@ -416,6 +420,7 @@ function App() {
   const [request, setRequest] = useState<Request>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [determinant, setDeterminant] = useState<DeterminantSample[]>();
   const [compare, setCompare] = useState(false);
   const [shared, setShared] = useState<Run | null>(null);
   const [loading, setLoading] = useState(false);
@@ -468,6 +473,7 @@ function App() {
     const preciseD = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "precise";
     setBusy(true);
     setError("");
+    setDeterminant(undefined);
     try {
       const result = await api<Result>("/api/calculate", {
         ...request,
@@ -484,6 +490,7 @@ function App() {
       setCompare(false);
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof RootSearchError) setDeterminant(e.determinant);
     } finally {
       setBusy(false);
     }
@@ -646,6 +653,7 @@ function App() {
                 {error}
               </p>
             )}
+            {determinant && <DeterminantChart samples={determinant} />}
             {storageError && <p className="error">{storageError}</p>}
             {loading && <p role="status">Загружаем сохранённый расчёт…</p>}
             {busy && (
@@ -685,7 +693,7 @@ function App() {
                 />
               </div>
             ) : (
-              !loading && (
+              !loading && !determinant && (
                 <div className="empty">
                   <div className="empty-wave">∿</div>
                   <h2>Начните с первого расчёта</h2>

@@ -8,7 +8,7 @@ import {
 } from "react";
 import Plotly from "plotly.js-dist-min";
 import type { Data, Layout, Annotations } from "plotly.js";
-import type { CurvePoint, Result } from "./types";
+import type { CurvePoint, DeterminantSample, Result } from "./types";
 
 export type ChartHandle = { png: () => Promise<string> };
 const colors = ["#255fea", "#d39800", "#15875e", "#a141c4", "#e3445b"];
@@ -83,6 +83,35 @@ export const Chart = forwardRef<
     </>
   );
 });
+
+export function DeterminantChart({ samples }: { samples: DeterminantSample[] }) {
+  const data = useMemo<Data[]>(() => [{
+    type: "scatter",
+    mode: "lines",
+    x: samples.map((p) => p.x),
+    y: samples.map((p) => p.y),
+    connectgaps: false,
+    line: { color: colors[0], width: 2 },
+    hovertemplate: "β = %{x:.8g}<br>f(β) = %{y:.6g}<extra></extra>",
+  }], [samples]);
+  const layout = useMemo<Partial<Layout>>(() => ({
+    xaxis: {
+      title: { text: "β" },
+      range: [0, samples[samples.length - 1].x],
+      autorangeoptions: { minallowed: 0 },
+      automargin: true,
+    },
+    yaxis: { title: { text: "f(β) = det A(β)" }, rangemode: "tozero", zeroline: true, automargin: true },
+  }), [samples]);
+  return (
+    <section className="card">
+      <div className="card-title"><h3>График f(β)</h3></div>
+      {samples.some((p) => p.y !== null)
+        ? <Chart data={data} layout={layout} name="График f(β)" />
+        : <p className="hint">В интервале поиска нет конечных значений определителя.</p>}
+    </section>
+  );
+}
 
 function polygon(c: CurvePoint[]): [number, number][] {
   return [
