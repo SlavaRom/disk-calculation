@@ -61,6 +61,12 @@ const [hit] = result.intersections;
 assert.ok(hit.refined);
 assert.ok(Math.abs(hit.first.omega - hit.second.omega) < 1e-12);
 assert.ok(Math.abs(hit.first.a0 - hit.second.a0) < 1e-11);
+const d = hit.nonlinearD;
+assert.ok(Math.abs(d.d12.real - (-0.006892378340608)) < 1e-9);
+assert.ok(Math.abs(d.d21.real - (-0.105319169696638)) < 1e-9);
+assert.ok(Math.abs(d.determinant.real - 0.004961405740571) < 1e-9);
+assert.ok(Math.abs(d.determinant.imaginary - (-0.000772665996910)) < 1e-9);
+assert.ok(Math.abs(d.determinantOfRealPart - 0.000522286659683) < 1e-9);
 assert.throws(
   () => calculate({ ...request, parameters: { ...parameters, d0: parameters.d } }),
   /нулевое сечение вала/,

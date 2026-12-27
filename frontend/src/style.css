@@ -733,3 +733,25 @@ footer {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+.nonlinear-d {
+  margin-top: 0.75rem;
+}
+.nonlinear-d summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.nonlinear-d dl {
+  margin: 0.5rem 0 0;
+}
+.nonlinear-d dl > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, auto) 1fr;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+.nonlinear-d dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

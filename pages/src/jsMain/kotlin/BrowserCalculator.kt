@@ -3,6 +3,7 @@ import kotlin.js.JsExport
 import kotlin.js.json
 import kotlin.math.ulp
 import org.backend.diploma.math.CalculationRequest
+import org.backend.diploma.math.ComplexCoefficient
 import org.backend.diploma.math.CurvePoint
 import org.backend.diploma.math.DiskCalculator
 import org.backend.diploma.math.Parameters
@@ -54,6 +55,14 @@ fun calculate(input: dynamic): dynamic {
             json(
                 "x" to hit.x, "y" to hit.y, "refined" to hit.refined,
                 "first" to hit.first?.toJs(), "second" to hit.second?.toJs(),
+                "nonlinearD" to hit.nonlinearD?.let { d ->
+                    json(
+                        "d11" to d.d11.toJs(), "d12" to d.d12.toJs(),
+                        "d21" to d.d21.toJs(), "d22" to d.d22.toJs(),
+                        "determinant" to d.determinant.toJs(),
+                        "determinantOfRealPart" to d.determinantOfRealPart,
+                    )
+                },
             )
         }.toTypedArray(),
         "determinant" to result.determinant.map(Point::toJs).toTypedArray(),
@@ -70,4 +79,5 @@ fun calculate(input: dynamic): dynamic {
 }
 
 private fun Point.toJs() = json("x" to x, "y" to y)
+private fun ComplexCoefficient.toJs() = json("real" to real, "imaginary" to imaginary)
 private fun CurvePoint.toJs() = json("a0" to a0, "omega" to omega, "sigma" to sigma)

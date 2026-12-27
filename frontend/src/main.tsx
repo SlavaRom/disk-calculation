@@ -6,6 +6,7 @@ import type { ChartHandle } from "./Charts";
 import { initial, labels, RootSearchError } from "./types";
 import type { DeterminantSample, Parameters, Request, Result, Run } from "./types";
 import "./style.css";
+import { NonlinearDDetails } from "./NonlinearDDetails";
 import { GeometryPreview, geometryDescriptions } from "./GeometryPreview";
 const HISTORY = "disklab.history.v1";
 function loadHistory(): Run[] {
@@ -319,6 +320,7 @@ function Panel({
                 ) : (
                   <p>Параметры кривых уточняются…</p>
                 )}
+                <NonlinearDDetails matrix={p.nonlinearD} refined={p.refined} />
               </section>
             ))
           ) : (

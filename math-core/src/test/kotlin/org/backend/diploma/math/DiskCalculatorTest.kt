@@ -36,6 +36,13 @@ class DiskCalculatorTest {
         val second=assertNotNull(hit.second)
         assertEquals(first.a0,second.a0,1e-11)
         assertEquals(first.omega,second.omega,1e-12)
+        val d = assertNotNull(hit.nonlinearD)
+        // The corrected Python calculation at this intersection.
+        assertEquals(-0.006892378340608, d.d12.real, 1e-9)
+        assertEquals(-0.105319169696638, d.d21.real, 1e-9)
+        assertEquals(0.004961405740571, d.determinant.real, 1e-9)
+        assertEquals(-0.000772665996910, d.determinant.imaginary, 1e-9)
+        assertEquals(0.000522286659683, d.determinantOfRealPart, 1e-9)
     }
     private val request=CalculationRequest(Parameters(.05,.03,.3,.3-.1,.25,.5,.4,.71,.1,.1,.9,.05,.1))
 

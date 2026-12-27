@@ -29,6 +29,15 @@ export class RootSearchError extends Error {
   }
 }
 export type CurvePoint = { a0: number; omega: number; sigma: number };
+export type ComplexCoefficient = { real: number; imaginary: number };
+export type NonlinearD = {
+  d11: ComplexCoefficient;
+  d12: ComplexCoefficient;
+  d21: ComplexCoefficient;
+  d22: ComplexCoefficient;
+  determinant: ComplexCoefficient;
+  determinantOfRealPart: number;
+};
 export type Result = {
   modelVersion: string;
   request: Request;
@@ -47,6 +56,7 @@ export type Result = {
     first?: CurvePoint | null;
     second?: CurvePoint | null;
     refined?: boolean;
+    nonlinearD?: NonlinearD | null;
   })[];
   determinant: Point[];
   warnings: string[];

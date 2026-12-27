@@ -22,7 +22,8 @@ data class CalculationRequest(val parameters: Parameters, val settings: Settings
 data class Point(val x: Double, val y: Double)
 data class CurvePoint(val a0: Double, val omega: Double, val sigma: Double)
 data class Intersection(val x: Double, val y: Double, val first: CurvePoint? = null,
-                        val second: CurvePoint? = null, val refined: Boolean = false)
+                        val second: CurvePoint? = null, val refined: Boolean = false,
+                        val nonlinearD: NonlinearD? = null)
 data class Mode(val number: Int, val beta: Double, val omega: Double, val coefficients: List<Double>, val points: List<Point>, val betaR: Double = beta)
 data class CalculationResult(
     val modelVersion: String = "solid-disk-v4-dimensional-length",
@@ -249,6 +250,25 @@ class DiskCalculator {
         private fun product(b: Eigenvalue,c: DoubleArray,bb: Eigenvalue,cc: DoubleArray): Double =
             integrate(0.0,p.l1) { value(b,c,it)*value(bb,cc,it) } + integrate(p.l1,1.0) { value(b,c,it)*value(bb,cc,it) }
 
+        private fun shape(root: Eigenvalue, c: DoubleArray, order: Int, x: Double, right: Boolean): Double {
+            val b = root.beta
+            fun left(at: Double) = when (order) {
+                0 -> leftValue(b, c[0], c[1], at)
+                1 -> leftSlope(b, c[0], c[1], at)
+                else -> c[0]*s(1,b*at) + c[1]*s(2,b*at)/b
+            }
+            if (!right) return left(x)
+            root.reflection?.let {
+                return it.sign * (if (order == 1) -1 else 1) * left(1 - x)
+            }
+            val t = b*x
+            return when (order) {
+                0 -> c[2]*s(1,t) + c[3]*s(2,t)/b + c[4]*s(3,t)/(b*b) + c[5]*s(4,t)/(b*b*b)
+                1 -> c[2]*b*s(4,t) + c[3]*s(1,t) + c[4]*s(2,t)/b + c[5]*s(3,t)/(b*b)
+                else -> c[2]*b*b*s(3,t) + c[3]*b*s(4,t) + c[4]*s(1,t) + c[5]*s(2,t)/b
+            }
+        }
+
         fun calculate(): CalculationResult {
             val roots = eigenvalues()
             val bs = roots.map { it.beta }
@@ -300,12 +320,16 @@ class DiskCalculator {
                 refineIntersection(s1,s2,request.settings.sigmaStart..request.settings.sigmaEnd,
                     { curvePoint(0,it) },{ curvePoint(1,it) },
                     if(request.settings.preciseD) 1e-12 else 1e-10)
+            }.map { hit ->
+                hit.copy(nonlinearD = nonlinearD(hit, modes.map { it.omega }, a, p, s11, s12) { i, order, x, right ->
+                    shape(roots[i], cs[i], order, x, right)
+                })
             }
             val det=(10..2499).map { val b=it/100.0; Point(b,equation(b)) }
             val warnings=listOf(
                 "Спектр и D-разбиение рассчитаны в безразмерных координатах. Кратные корни и нелинейные коэффициенты в этот режим не входят.",
                 "D0, D1, D2 построены геометрически по первым двум кривым, как в Python.",
-                "delta, a1 и b1 сохранены во входных данных; в основном сценарии Python они не влияют на показанные кривые.",
+                "a1 и b1 используются в нелинейной матрице D. Геометрию кривых эти коэффициенты и delta не меняют.",
                 "Нижняя ветвь дополнительно рассчитана по формулам на частой сетке sigma. Подсказки показывают расчётные значения."
             )
             if(modes.any { m -> !m.betaR.isFinite() || m.points.any { !it.y.isFinite() } } || curves.any { c -> c.any { !it.a0.isFinite() || !it.omega.isFinite() } })
