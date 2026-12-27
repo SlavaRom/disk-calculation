@@ -67,6 +67,10 @@ assert.ok(Math.abs(d.d21.real - (-0.105319169696638)) < 1e-9);
 assert.ok(Math.abs(d.determinant.real - 0.004961405740571) < 1e-9);
 assert.ok(Math.abs(d.determinant.imaginary - (-0.000772665996910)) < 1e-9);
 assert.ok(Math.abs(d.determinantOfRealPart - 0.000522286659683) < 1e-9);
+assert.ok(Math.abs(d.lambda1.real - 0.01051333316050391) < 1e-10);
+assert.ok(Math.abs(d.lambda1.imaginary - (-0.03910528186831879)) < 1e-10);
+assert.ok(Math.abs(d.lambda2.real - (-0.00019937478100379)) < 1e-10);
+assert.ok(Math.abs(d.lambda2.imaginary - (-0.022507755557679247)) < 1e-10);
 assert.throws(
   () => calculate({ ...request, parameters: { ...parameters, d0: parameters.d } }),
   /нулевое сечение вала/,

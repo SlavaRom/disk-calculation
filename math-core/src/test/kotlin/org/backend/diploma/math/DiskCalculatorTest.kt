@@ -43,6 +43,12 @@ class DiskCalculatorTest {
         assertEquals(0.004961405740571, d.determinant.real, 1e-9)
         assertEquals(-0.000772665996910, d.determinant.imaginary, 1e-9)
         assertEquals(0.000522286659683, d.determinantOfRealPart, 1e-9)
+        val lambda1 = assertNotNull(d.lambda1)
+        val lambda2 = assertNotNull(d.lambda2)
+        assertEquals(0.01051333316050391, lambda1.real, 1e-10)
+        assertEquals(-0.03910528186831879, lambda1.imaginary, 1e-10)
+        assertEquals(-0.00019937478100379, lambda2.real, 1e-10)
+        assertEquals(-0.022507755557679247, lambda2.imaginary, 1e-10)
     }
     private val request=CalculationRequest(Parameters(.05,.03,.3,.3-.1,.25,.5,.4,.71,.1,.1,.9,.05,.1))
 

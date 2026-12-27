@@ -37,6 +37,8 @@ export type NonlinearD = {
   d22: ComplexCoefficient;
   determinant: ComplexCoefficient;
   determinantOfRealPart: number;
+  lambda1?: ComplexCoefficient | null;
+  lambda2?: ComplexCoefficient | null;
 };
 export type Result = {
   modelVersion: string;

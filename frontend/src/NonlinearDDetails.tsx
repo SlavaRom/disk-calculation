@@ -15,14 +15,16 @@ export function NonlinearDDetails({ matrix, refined }: { matrix?: NonlinearD | n
     [["D₁₁", matrix.d11], ["D₁₂", matrix.d12]],
     [["D₂₁", matrix.d21], ["D₂₂", matrix.d22]],
   ] as const;
-  const determinants = [
+  const values = [
     ["det(D)", complex(matrix.determinant)],
     ["Re(det(D))", matrix.determinant.real.toPrecision(8)],
     ["det(Re(D))", matrix.determinantOfRealPart.toPrecision(8)],
+    ["λ₁", matrix.lambda1 ? complex(matrix.lambda1) : "Недоступно"],
+    ["λ₂", matrix.lambda2 ? complex(matrix.lambda2) : "Недоступно"],
   ];
   return (
     <details className="nonlinear-d">
-      <summary>Матрица D и определители</summary>
+      <summary>Матрица D, определители и коэффициенты λ</summary>
       <div className="nonlinear-d-matrix">
         <table aria-label="Матрица D">
           <tbody>
@@ -40,7 +42,7 @@ export function NonlinearDDetails({ matrix, refined }: { matrix?: NonlinearD | n
         </table>
       </div>
       <dl>
-        {determinants.map(([label, value]) => (
+        {values.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>

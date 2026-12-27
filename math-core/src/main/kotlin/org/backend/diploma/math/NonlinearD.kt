@@ -1,8 +1,11 @@
 package org.backend.diploma.math
 
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -29,6 +32,7 @@ data class NonlinearD(
     val d11: ComplexCoefficient, val d12: ComplexCoefficient,
     val d21: ComplexCoefficient, val d22: ComplexCoefficient,
     val determinant: ComplexCoefficient, val determinantOfRealPart: Double,
+    val lambda1: ComplexCoefficient? = null, val lambda2: ComplexCoefficient? = null,
 )
 
 private data class Projection(
@@ -41,6 +45,58 @@ private data class Projection(
 )
 
 private val zero = ComplexCoefficient(0.0)
+
+private fun memoryMoments(p: Parameters, sigmas: List<Double>): List<ComplexCoefficient?> {
+    val lower = ln(0.0001)
+    val upper = ln(1000.0)
+    val power = 1 + p.delta
+    val slope = 1 - p.alpha
+    val logP = ln(p.p)
+    fun logWeight(t: Double) = slope * t - exp(logP + power * t)
+
+    // With x = exp(t), the Jacobian removes the near-zero power singularity.
+    // Normalize relative to the peak so a small kernel does not underflow.
+    val peak = if (slope <= 0) lower else ((ln(slope) - logP - ln(power)) / power).coerceIn(lower, upper)
+    val maximum = logWeight(peak)
+    if (!maximum.isFinite()) return sigmas.map { null }
+    fun weight(t: Double) = exp(logWeight(t) - maximum)
+    fun significantEnd(bound: Double): Double {
+        if (logWeight(bound) - maximum >= -55) return bound
+        var outside = bound
+        var inside = peak
+        repeat(48) {
+            val middle = (outside + inside) / 2
+            if (logWeight(middle) - maximum < -55) outside = middle else inside = middle
+        }
+        return inside
+    }
+
+    val start = significantEnd(lower)
+    val end = significantEnd(upper)
+    val normalization = integrate(start, peak, ::weight) + integrate(peak, end, ::weight)
+    if (!normalization.isFinite() || normalization <= 0) return sigmas.map { null }
+
+    return sigmas.map { sigma ->
+        // Bound the phase advance per Simpson panel and the total work for an
+        // intersection, including requests with a very large sigma range.
+        if (sigma * (exp(end) - exp(start)) > 64 * 4096) return@map null
+        var real = 0.0
+        var imaginary = 0.0
+        var left = start
+        while (left < end) {
+            val right = minOf(left + 1, end)
+            val panels = maxOf(1, ceil(sigma * (exp(right) - exp(left)) / 64).toInt())
+            for (i in 0 until panels) {
+                val a = left + (right - left) * i / panels
+                val b = left + (right - left) * (i + 1) / panels
+                real += integrate(a, b) { t -> exp(t) * weight(t) * sin(sigma * exp(t)) }
+                imaginary -= integrate(a, b) { t -> exp(t) * weight(t) * cos(sigma * exp(t)) }
+            }
+            left = right
+        }
+        ComplexCoefficient(real / normalization, imaginary / normalization).takeIf(ComplexCoefficient::finite)
+    }
+}
 
 private fun solveComplex(matrix: Array<Array<ComplexCoefficient>>, rhs: List<ComplexCoefficient>): List<ComplexCoefficient>? {
     val size = rhs.size
@@ -162,5 +218,12 @@ internal fun nonlinearD(
     val det = d11 * d22 - d12 * d21
     val realDet = d11.real * d22.real - d12.real * d21.real
     if (!realDet.isFinite() || !listOf(d11, d12, d21, d22, det).all(ComplexCoefficient::finite)) return null
-    return NonlinearD(d11, d12, d21, d22, det, realDet)
+    val moments = memoryMoments(p, points.map { it.sigma })
+    val lambdas = modes.zip(moments) { mode, moment ->
+        // The inverse row scales in the left vector cancel the weights in g.
+        // The remaining projection is eᵀe, without complex conjugation.
+        val projection = mode.vector.fold(zero) { sum, entry -> sum + entry * entry }
+        moment?.let { ((it * p.mu) * projection / mode.denominator).takeIf(ComplexCoefficient::finite) }
+    }
+    return NonlinearD(d11, d12, d21, d22, det, realDet, lambdas[0], lambdas[1])
 }

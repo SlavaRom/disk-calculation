@@ -61,6 +61,7 @@ fun calculate(input: dynamic): dynamic {
                         "d21" to d.d21.toJs(), "d22" to d.d22.toJs(),
                         "determinant" to d.determinant.toJs(),
                         "determinantOfRealPart" to d.determinantOfRealPart,
+                        "lambda1" to d.lambda1?.toJs(), "lambda2" to d.lambda2?.toJs(),
                     )
                 },
             )
