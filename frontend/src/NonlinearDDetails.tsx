@@ -11,11 +11,11 @@ export function NonlinearDDetails({ matrix, refined }: { matrix?: NonlinearD | n
       ? "Матрица D недоступна для этой точки. Для сохранённого результата повторите расчёт."
       : "Для расчёта матрицы D требуется уточнённое пересечение."}</p>;
   }
-  const values = [
-    ["D₁₁", complex(matrix.d11)],
-    ["D₁₂", complex(matrix.d12)],
-    ["D₂₁", complex(matrix.d21)],
-    ["D₂₂", complex(matrix.d22)],
+  const rows = [
+    [["D₁₁", matrix.d11], ["D₁₂", matrix.d12]],
+    [["D₂₁", matrix.d21], ["D₂₂", matrix.d22]],
+  ] as const;
+  const determinants = [
     ["det(D)", complex(matrix.determinant)],
     ["Re(det(D))", matrix.determinant.real.toPrecision(8)],
     ["det(Re(D))", matrix.determinantOfRealPart.toPrecision(8)],
@@ -23,8 +23,24 @@ export function NonlinearDDetails({ matrix, refined }: { matrix?: NonlinearD | n
   return (
     <details className="nonlinear-d">
       <summary>Матрица D и определители</summary>
+      <div className="nonlinear-d-matrix">
+        <table aria-label="Матрица D">
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row[0][0]}>
+                {row.map(([label, value]) => (
+                  <td key={label}>
+                    <span className="nonlinear-d-index">{label}</span>
+                    <span>{complex(value)}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <dl>
-        {values.map(([label, value]) => (
+        {determinants.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>

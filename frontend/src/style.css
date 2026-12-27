@@ -741,17 +741,54 @@ footer {
   cursor: pointer;
   font-weight: 600;
 }
+.nonlinear-d-matrix {
+  position: relative;
+  width: min(100%, 29rem);
+  margin-top: 0.6rem;
+  padding: 0.2rem 0.45rem;
+}
+.nonlinear-d-matrix::before,
+.nonlinear-d-matrix::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 0.42rem;
+  border: 1px solid #8799b0;
+  pointer-events: none;
+}
+.nonlinear-d-matrix::before {
+  left: 0;
+  border-right: 0;
+}
+.nonlinear-d-matrix::after {
+  right: 0;
+  border-left: 0;
+}
+.nonlinear-d-matrix table {
+  table-layout: fixed;
+}
+.nonlinear-d-matrix td {
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.nonlinear-d-index {
+  display: block;
+  margin-bottom: 0.1rem;
+  color: #536884;
+  font-size: 11px;
+}
 .nonlinear-d dl {
   margin: 0.5rem 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 .nonlinear-d dl > div {
-  display: grid;
-  grid-template-columns: minmax(6.5rem, auto) 1fr;
-  gap: 0.5rem;
-  padding: 0.2rem 0;
+  padding: 0.4rem 0.6rem;
 }
 .nonlinear-d dd {
-  margin: 0;
+  margin: 0.15rem 0 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
