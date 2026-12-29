@@ -737,8 +737,9 @@ footer {
 .nonlinear-d {
   margin-top: 0.75rem;
 }
-.nonlinear-d summary {
-  cursor: pointer;
+.nonlinear-d h5 {
+  margin: 0;
+  font-size: inherit;
   font-weight: 600;
 }
 .nonlinear-d-matrix {
