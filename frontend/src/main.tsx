@@ -7,6 +7,7 @@ import { initial, labels, RootSearchError } from "./types";
 import type { DeterminantSample, Parameters, Request, Result, Run } from "./types";
 import "./style.css";
 import { NonlinearDDetails } from "./NonlinearDDetails";
+import { RotationDetails } from "./RotationDetails";
 import { GeometryPreview, geometryDescriptions } from "./GeometryPreview";
 const HISTORY = "disklab.history.v1";
 function loadHistory(): Run[] {
@@ -320,6 +321,7 @@ function Panel({
                 ) : (
                   <p>Параметры кривых уточняются…</p>
                 )}
+                <RotationDetails speed={p.rotationSpeed} refined={p.refined} />
                 <NonlinearDDetails matrix={p.nonlinearD} refined={p.refined} />
               </section>
             ))

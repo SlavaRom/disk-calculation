@@ -21,9 +21,15 @@ data class DPrecision(val tolerance: Double, val maxEstimatedError: Double, val 
 data class CalculationRequest(val parameters: Parameters, val settings: Settings = Settings())
 data class Point(val x: Double, val y: Double)
 data class CurvePoint(val a0: Double, val omega: Double, val sigma: Double)
+data class RotationSpeed(
+    val inverseTimeSquared: Double,
+    val radiansPerSecond: Double,
+    val revolutionsPerSecond: Double,
+    val timeScaleSeconds: Double? = null,
+)
 data class Intersection(val x: Double, val y: Double, val first: CurvePoint? = null,
                         val second: CurvePoint? = null, val refined: Boolean = false,
-                        val nonlinearD: NonlinearD? = null)
+                        val nonlinearD: NonlinearD? = null, val rotationSpeed: RotationSpeed? = null)
 data class Mode(val number: Int, val beta: Double, val omega: Double, val coefficients: List<Double>, val points: List<Point>, val betaR: Double = beta)
 data class CalculationResult(
     val modelVersion: String = "solid-disk-v4-dimensional-length",
@@ -316,14 +322,24 @@ class DiskCalculator {
             val curves=adaptive?.map { it.points } ?: bs.indices.map { i -> denseSigma.map { curvePoint(i,it) } }
             val precision=adaptive?.let { results -> DPrecision(1e-7,results.maxOf { it.error },
                 results.all { it.converged },results.map { it.points.size }) }
+            // The normalized diameters already contribute two powers of lr.
+            val shaftSection = (p.d - p.d0) * (p.d + p.d0)
+            val length = request.parameters.lr
+            val inverseTimeSquared = 2.1e11 / (7800.0 * 16) * shaftSection / length / length
+            val t0 = 1 / sqrt(inverseTimeSquared)
             val hits=intersections(curves[0],curves[1]) { s1,s2 ->
                 refineIntersection(s1,s2,request.settings.sigmaStart..request.settings.sigmaEnd,
                     { curvePoint(0,it) },{ curvePoint(1,it) },
                     if(request.settings.preciseD) 1e-12 else 1e-10)
             }.map { hit ->
-                hit.copy(nonlinearD = nonlinearD(hit, modes.map { it.omega }, a, p, s11, s12) { i, order, x, right ->
+                val radiansPerSecond = hit.y / t0
+                val rotationSpeed = if (inverseTimeSquared.isFinite() && inverseTimeSquared > 0 && radiansPerSecond.isFinite()) {
+                    RotationSpeed(inverseTimeSquared, radiansPerSecond, radiansPerSecond / (2 * PI), timeScaleSeconds = t0)
+                } else null
+                val matrix = nonlinearD(hit, modes.map { it.omega }, a, p, s11, s12) { i, order, x, right ->
                     shape(roots[i], cs[i], order, x, right)
-                })
+                }
+                hit.copy(nonlinearD = matrix, rotationSpeed = rotationSpeed)
             }
             val det=(10..2499).map { val b=it/100.0; Point(b,equation(b)) }
             val warnings=listOf(

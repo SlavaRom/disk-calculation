@@ -29,6 +29,12 @@ export class RootSearchError extends Error {
   }
 }
 export type CurvePoint = { a0: number; omega: number; sigma: number };
+export type RotationSpeed = {
+  inverseTimeSquared: number;
+  timeScaleSeconds?: number | null;
+  radiansPerSecond: number;
+  revolutionsPerSecond: number;
+};
 export type ComplexCoefficient = { real: number; imaginary: number };
 export type NonlinearD = {
   d11: ComplexCoefficient;
@@ -59,6 +65,7 @@ export type Result = {
     second?: CurvePoint | null;
     refined?: boolean;
     nonlinearD?: NonlinearD | null;
+    rotationSpeed?: RotationSpeed | null;
   })[];
   determinant: Point[];
   warnings: string[];

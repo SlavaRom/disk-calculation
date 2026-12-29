@@ -55,6 +55,14 @@ fun calculate(input: dynamic): dynamic {
             json(
                 "x" to hit.x, "y" to hit.y, "refined" to hit.refined,
                 "first" to hit.first?.toJs(), "second" to hit.second?.toJs(),
+                "rotationSpeed" to hit.rotationSpeed?.let { speed ->
+                    json(
+                        "inverseTimeSquared" to speed.inverseTimeSquared,
+                        "timeScaleSeconds" to speed.timeScaleSeconds,
+                        "radiansPerSecond" to speed.radiansPerSecond,
+                        "revolutionsPerSecond" to speed.revolutionsPerSecond,
+                    )
+                },
                 "nonlinearD" to hit.nonlinearD?.let { d ->
                     json(
                         "d11" to d.d11.toJs(), "d12" to d.d12.toJs(),

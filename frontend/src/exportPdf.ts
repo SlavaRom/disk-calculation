@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import Plotly from "plotly.js-dist-min";
 import { modeChart, regionChart } from "./Charts";
+import { rotationRows } from "./RotationDetails";
 import type { Data, Layout } from "plotly.js";
 import { labels } from "./types";
 import type { Parameters, Run } from "./types";
@@ -77,6 +78,9 @@ export async function exportPdf(run: Run) {
         : `Кривая ${i + 1}: параметры отсутствуют в результате расчёта.`);
     if (point.first && point.second)
       text(`(Ω − σ₂) / (Ω − σ₁) = ${num((point.second.omega - point.second.sigma) / (point.first.omega - point.first.sigma))}`);
+    if (point.rotationSpeed)
+      for (const [label, sign, value, unit] of rotationRows(point.rotationSpeed, point.refined))
+        text(`${label} ${sign} ${value.toPrecision(8)} ${unit}`);
     image(await regionPng(point));
   }
   for (let i = 1; i <= doc.getNumberOfPages(); i++) {
